@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo
 
 import httpx
 import pytest
+from _tool_error import expect_tool_error
 
 from swiss_culture_mcp.server import (
     KANTONE,
@@ -566,7 +567,7 @@ class TestBakSearchIsos:
 
         with patch("swiss_culture_mcp.server._get", new_callable=AsyncMock) as mock_get:
             mock_get.side_effect = httpx.TimeoutException("timeout")
-            result = await bak_search_isos(IsosSearchInput(query="Bern"))
+            result = await expect_tool_error(bak_search_isos(IsosSearchInput(query="Bern")))
             assert "Zeitüberschreitung" in result
 
 

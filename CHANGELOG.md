@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Fehler kommen als `isError`.** Transportfehler, HTTP-Fehler der Quellen,
+  unerwartete Antwortformen von lebendige-traditionen.ch und ein unbekannter
+  Traditions-Slug werfen jetzt `ToolError`; der Client sieht
+  `isError: true`, der Meldungstext bleibt derselbe. Bisher kamen sie als
+  gewoehnliches Ergebnis mit «Fehler: …» im Text — unter mcpfs (Werkzeuge als
+  Shell-Skripte) endete das mit Exit-Code 0. Eine leere Trefferliste und
+  `bak_get_kulturpreise` ohne RSS-Feed (feste Uebersicht plus `fehler_rss`)
+  bleiben Ergebnisse; `tests/test_is_error.py` haelt beide Seiten fest.
+
 ### Removed
 
 - **Das Codex-Gate ist entfernt.** Weg sind der Workflow

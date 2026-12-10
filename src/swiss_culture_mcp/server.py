@@ -19,6 +19,7 @@ import defusedxml.ElementTree as ET  # noqa: N817  (conventional alias)
 import httpx
 from mcp.server.caching import CacheableMethod, CacheHint
 from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
 
 from . import __version__
@@ -323,7 +324,7 @@ async def bak_search_isos(params: IsosSearchInput) -> str:
             indent=2,
         )
     except Exception as e:
-        return _handle_error(e)
+        raise ToolError(_handle_error(e)) from e
 
 
 # ---------------------------------------------------------------------------
@@ -395,7 +396,7 @@ async def bak_isos_by_kanton(params: IsosKantonInput) -> str:
             indent=2,
         )
     except Exception as e:
-        return _handle_error(e)
+        raise ToolError(_handle_error(e)) from e
 
 
 # ---------------------------------------------------------------------------
@@ -449,7 +450,7 @@ async def bak_get_isos_detail(params: IsosDetailInput) -> str:
 
         return json.dumps(entry, ensure_ascii=False, indent=2)
     except Exception as e:
-        return _handle_error(e)
+        raise ToolError(_handle_error(e)) from e
 
 
 # ---------------------------------------------------------------------------
@@ -520,7 +521,7 @@ async def bak_isos_by_kategorie(params: IsosKategorieInput) -> str:
             indent=2,
         )
     except Exception as e:
-        return _handle_error(e)
+        raise ToolError(_handle_error(e)) from e
 
 
 # ---------------------------------------------------------------------------
@@ -598,7 +599,7 @@ async def bak_isos_statistics() -> str:
             indent=2,
         )
     except Exception as e:
-        return _handle_error(e)
+        raise ToolError(_handle_error(e)) from e
 
 
 # ---------------------------------------------------------------------------
@@ -667,7 +668,7 @@ async def bak_get_news(params: NewsInput) -> str:
             indent=2,
         )
     except Exception as e:
-        return _handle_error(e)
+        raise ToolError(_handle_error(e)) from e
 
 
 # ---------------------------------------------------------------------------
@@ -916,7 +917,7 @@ async def bak_get_opendata(params: OpendataInput) -> str:
             indent=2,
         )
     except Exception as e:
-        return _handle_error(e)
+        raise ToolError(_handle_error(e)) from e
 
 
 # ---------------------------------------------------------------------------
@@ -958,9 +959,11 @@ async def bak_list_traditions(params: TraditionListInput) -> str:
     try:
         liste = parse_liste(await _get(traditionen_api_url(LISTE_SLUG)))
     except TraditionenLeseError as e:
-        return f"Fehler: lebendige-traditionen.ch antwortet in unerwarteter Form ({e})."
+        raise ToolError(
+            f"Fehler: lebendige-traditionen.ch antwortet in unerwarteter Form ({e})."
+        ) from e
     except Exception as e:
-        return _handle_error(e)
+        raise ToolError(_handle_error(e)) from e
 
     traditionen = liste["traditionen"]
     gesamt = len(traditionen)
@@ -1049,16 +1052,23 @@ async def bak_get_tradition_detail(params: TraditionDetailInput) -> str:
         )
     except httpx.HTTPStatusError as e:
         if e.response.status_code != 404:
-            return _handle_error(e)
-        return await _tradition_unbekannt(params.slug)
+            raise ToolError(_handle_error(e)) from e
+        raise ToolError(await _tradition_unbekannt(params.slug)) from e
     except TraditionenLeseError as e:
-        return f"Fehler: lebendige-traditionen.ch antwortet in unerwarteter Form ({e})."
+        raise ToolError(
+            f"Fehler: lebendige-traditionen.ch antwortet in unerwarteter Form ({e})."
+        ) from e
     except Exception as e:
-        return _handle_error(e)
+        raise ToolError(_handle_error(e)) from e
 
 
 async def _tradition_unbekannt(slug: str) -> str:
-    """Ein 404 ist hier eine Antwort, keine Störung: kein Rat, es später zu versuchen."""
+    """Meldung zu einem unbekannten Slug — deterministisch, kein Rat, es später zu versuchen.
+
+    Der Aufrufer wirft sie als ``ToolError``: Ein Detailabruf auf eine ID, die
+    es nicht gibt, hat die Frage nicht beantwortet. Ohne ``isError`` las ein
+    Client, der nur das Flag prüft, «Keine Tradition mit dem Slug …» als Treffer.
+    """
     try:
         slugs = [
             t["slug"]

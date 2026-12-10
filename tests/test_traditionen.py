@@ -25,6 +25,7 @@ from unittest.mock import AsyncMock, patch
 
 import httpx
 import pytest
+from _tool_error import expect_tool_error
 
 from swiss_culture_mcp import traditionen as t
 from swiss_culture_mcp.server import (
@@ -274,12 +275,13 @@ class TestWerkzeuge:
         )
         with patch("swiss_culture_mcp.server._get", new_callable=AsyncMock) as get:
             get.side_effect = [nicht_da, _liste()]
-            antwort = await bak_get_tradition_detail(
-                TraditionDetailInput(slug="alphorn--und-buechelspiel")
+            antwort = await expect_tool_error(
+                bak_get_tradition_detail(TraditionDetailInput(slug="alphorn--und-buechelspiel"))
             )
         assert antwort.startswith("Fehler: Keine Tradition")
         assert "alphorn-und-buechelspiel" in antwort
-        # Ein 404 ist eine Antwort: kein Rat, es spaeter noch einmal zu versuchen.
+        # Ein 404 ist eine deterministische Absage (isError), aber kein Rat,
+        # es spaeter noch einmal zu versuchen.
         assert "später" not in antwort
 
     @pytest.mark.asyncio
@@ -287,5 +289,5 @@ class TestWerkzeuge:
         seite = _ersetze_im_baum(_liste(), '"dynamic-page-teaser"', '"etwas-anderes"')
         with patch("swiss_culture_mcp.server._get", new_callable=AsyncMock) as get:
             get.return_value = seite
-            antwort = await bak_list_traditions(TraditionListInput())
+            antwort = await expect_tool_error(bak_list_traditions(TraditionListInput()))
         assert antwort.startswith("Fehler: lebendige-traditionen.ch antwortet in unerwarteter Form")
